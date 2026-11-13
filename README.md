@@ -1,5 +1,66 @@
 # voice2brain
 
+Four small Python scripts that turn your voice notes into searchable, linked text notes that you own.
+
+**Who it's for:** people who talk their ideas into a phone or recorder and want them to end up as notes they can find later.
+**What you get:** a folder of plain markdown files (opens in Obsidian or any editor), each with tags and links, plus a search command.
+
+## Quick start
+1. Download this repo: `git clone https://github.com/tonydzi/voice2brain` and open the folder.
+2. Install the speech engine: `pip install faster-whisper`.
+3. Run: `python transcribe.py my-note.m4a`, then `python ingest.py my-note.txt`, then `python search.py "pricing"`.
+
+**Done when:** a new `.md` note appears in `brain/notes/` and the search command prints it back.
+
+> Want an AI agent to do it for you? Paste this to Claude Code / Codex / Cursor:
+> "Read the 'For AI agents' section of https://github.com/tonydzi/voice2brain and set it up for me."
+
+## For AI agents
+
+### Preconditions
+- Python 3 and `pip`. Everything is optional: with nothing installed, `ingest.py` and `search.py` still work on text (search falls back to SQLite full text).
+- Local speech to text needs `faster-whisper` (large download on first run, a GPU helps but is not required). Cloud fallback needs `OPENAI_API_KEY`.
+- Ask the human: local transcription or OpenAI API? Which language (`V2B_LANGUAGE`, for example `en`)? Where should audio land (`brain/inbox/` by default)? If they want summaries or embeddings, they must supply their own `OPENAI_API_KEY`.
+
+### Install
+```bash
+git clone https://github.com/tonydzi/voice2brain
+cd voice2brain
+pip install -r requirements.txt   # faster-whisper and openai, both optional
+```
+`requirements.txt` lists `faster-whisper` and `openai`. Install only what the human chose, for example `pip install faster-whisper`. Use a virtualenv if the human has one.
+
+### Configure
+All settings are environment variables. None are required.
+- `V2B_BRAIN`: notes folder (default `brain`).
+- `V2B_MODEL`: Whisper model (default `large-v3`). `V2B_LANGUAGE`: language code (default auto).
+- `V2B_GLOSSARY`: path to a glossary file (default `brain/glossary.txt`). Put names and jargon there, one short paragraph.
+- `V2B_INTERVAL`: seconds between inbox polls for `watch.py` (default `60`).
+- `OPENAI_API_KEY`: enables cloud STT, summaries and embeddings. `V2B_SUMMARY=off` disables summaries. `V2B_SUMMARY_MODEL` picks the summary model.
+The key comes from the human. Set it as an environment variable in their shell. Never write it into a file in the repo.
+
+### Verify
+Run without audio or network, in a temp folder:
+```bash
+echo "We should raise the pricing for the audit product next month." > /tmp/n.txt
+V2B_BRAIN=/tmp/brain python ingest.py /tmp/n.txt
+V2B_BRAIN=/tmp/brain python search.py "pricing"
+```
+Expected: `[ingest] -> .../brain/notes/<date>-...md  tags=[...]`, then `[search] engine=fts` and the matching note, both exit `0`. For the audio step, run `python transcribe.py <file.m4a>` and expect a `.txt` next to it.
+
+### Uninstall / rollback
+- Delete the cloned folder. Notes live in `brain/notes/`: keep them, they are plain markdown.
+- `brain/.index/` is derived and safe to delete (`ingest.py` rebuilds it).
+- `pip uninstall faster-whisper openai` only if you installed them for this and nothing else uses them.
+
+### Rules for the agent
+- Voice notes are private. Do not upload audio or transcripts anywhere except the engine the human chose.
+- With `OPENAI_API_KEY` set, transcripts are sent to OpenAI. Tell the human before enabling it.
+- Do not commit `brain/` to a public repo. The "repo-as-brain" mode in Details is only for a private fork.
+- Never delete `brain/notes/` or `brain/archive/`. They are the human's data.
+
+## Details
+
 **Voice → text → your personal knowledge base.** A primitive, not a platform.
 
 You talk. It turns your voice notes into linked, tagged, searchable markdown — a second brain that grows every time you speak.
