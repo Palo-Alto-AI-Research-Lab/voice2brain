@@ -8,7 +8,7 @@ Four small Python scripts that turn your voice notes into searchable, linked tex
 ## Quick start
 1. Download this repo: `git clone https://github.com/tonydzi/voice2brain` and open the folder.
 2. Install the speech engine: `pip install faster-whisper`.
-3. Run: `python transcribe.py my-note.m4a`, then `python ingest.py my-note.txt`, then `python search.py "pricing"`.
+3. Run: `python transcribe.py my-note.m4a`, then `python ingest.py my-note.txt`, then `python search.py "pricing"`. The first transcription downloads the speech model (several GB), so it takes a while.
 
 **Done when:** a new `.md` note appears in `brain/notes/` and the search command prints it back.
 
@@ -40,13 +40,20 @@ All settings are environment variables. None are required.
 The key comes from the human. Set it as an environment variable in their shell. Never write it into a file in the repo.
 
 ### Verify
-Run without audio or network, in a temp folder:
+Run without audio or network, in a temp folder (bash):
 ```bash
 echo "We should raise the pricing for the audit product next month." > /tmp/n.txt
 V2B_BRAIN=/tmp/brain python ingest.py /tmp/n.txt
 V2B_BRAIN=/tmp/brain python search.py "pricing"
 ```
-Expected: `[ingest] -> .../brain/notes/<date>-...md  tags=[...]`, then `[search] engine=fts` and the matching note, both exit `0`. For the audio step, run `python transcribe.py <file.m4a>` and expect a `.txt` next to it.
+Windows PowerShell:
+```powershell
+"We should raise the pricing for the audit product next month." | Set-Content $env:TEMP\n.txt
+$env:V2B_BRAIN="$env:TEMP\brain"
+python ingest.py $env:TEMP\n.txt
+python search.py "pricing"
+```
+Expected, with `OPENAI_API_KEY` unset (a set key may switch search to `engine=vectors`): `[ingest] -> .../brain/notes/<date>-...md  tags=[...]`, then `[search] engine=fts` and the matching note's first line, both exit `0` (real run 2026-11-14: yes). If the search prints `nothing found`, the install is broken. The speech step is not covered by this check: run `python transcribe.py <file.m4a>` and expect `[transcribe] <name>.m4a -> <name>.txt` and a `.txt` next to the audio. It downloads the large-v3 model (several GB) on first use, so warn the human first.
 
 ### Uninstall / rollback
 - Delete the cloned folder. Notes live in `brain/notes/`: keep them, they are plain markdown.
