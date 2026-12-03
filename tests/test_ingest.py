@@ -75,10 +75,11 @@ class WikiLinksTest(BrainCase):
         self.add_note("2026-08-02-quarterly-budget-review-travel-policy-update")
         self.assertEqual(ingest.wiki_links("the budget review policy is fine"), [])
 
-    def test_links_when_coverage_reaches_60_percent(self):
-        self.add_note("2026-08-02-quarterly-budget-review-travel-policy-update")
-        links = ingest.wiki_links("the budget review policy and travel rules")
-        self.assertEqual(links, ["2026-08-02-quarterly-budget-review-travel-policy-update"])
+    def test_links_at_exactly_60_percent_coverage(self):
+        # 3 of 5 title words = 60%: the boundary itself must link
+        self.add_note("2026-08-02-quarterly-budget-review-travel-policy")
+        links = ingest.wiki_links("the budget review policy is fine")
+        self.assertEqual(links, ["2026-08-02-quarterly-budget-review-travel-policy"])
 
     def test_two_word_title_is_linkable_with_both_words(self):
         self.add_note("2026-08-02-fix-watchdog")
@@ -123,10 +124,13 @@ class IngestTest(BrainCase):
         self.assertEqual(len(list(self.notes.glob("*.md"))), 3)
 
     def test_existing_note_content_survives_a_second_ingest(self):
-        first = quiet_ingest("audit pricing again")
+        # same first six words -> same slug, different tail -> different content
+        first = quiet_ingest("alpha bravo charlie delta echo foxtrot first")
         before = first.read_text(encoding="utf-8")
-        quiet_ingest("audit pricing again, but with different words later")
+        second = quiet_ingest("alpha bravo charlie delta echo foxtrot second")
+        self.assertEqual(second.stem, first.stem + "-2")
         self.assertEqual(first.read_text(encoding="utf-8"), before)
+        self.assertIn("second", second.read_text(encoding="utf-8"))
 
     def test_new_note_links_to_an_earlier_one(self):
         self.add_note("2026-08-02-audit-pricing-again")
